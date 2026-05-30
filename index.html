@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI-Versicherungsberater — Masterarbeit HWZ</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sand:#F5F0E8;--sand2:#EDE6D5;--gold:#C8A96E;--gold2:#A8863F;
+  --ink:#1A1814;--ink2:#4A453F;--ink3:#8A847E;--white:#FEFCF8;
+  --green:#1A7A4A;--green-bg:#EAF5EF;--red:#B03030;--red-bg:#FAEAEA;
+  --blue:#1A5FA8;--blue-bg:#EAF0FA;
+}
+html,body{min-height:100%;background:var(--sand);font-family:'DM Sans',sans-serif;color:var(--ink);overflow-x:hidden}
+
+/* ═══ SCREEN SYSTEM ═══ */
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex}
+
+/* ═══ WELCOME SCREEN ═══ */
+#s-welcome{flex-direction:column;align-items:center;justify-content:center;padding:3rem 1.5rem;position:relative}
+#s-welcome::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 70% 20%, rgba(200,169,110,0.1) 0%, transparent 60%);pointer-events:none}
+.w-badge{display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:var(--white);font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;padding:6px 16px;border-radius:100px;margin-bottom:2.5rem;animation:fadeUp .6s ease .1s both}
+.w-dot{width:6px;height:6px;background:var(--white);border-radius:50%;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.w-card{background:var(--white);border:1px solid rgba(200,169,110,.2);border-radius:20px;max-width:660px;width:100%;padding:3.5rem;animation:fadeUp .7s ease .25s both;box-shadow:0 4px 40px rgba(26,24,20,.07);position:relative;overflow:hidden}
+.w-card::after{content:'';position:absolute;top:0;right:0;width:200px;height:200px;background:radial-gradient(circle at top right,rgba(200,169,110,.1),transparent 70%);pointer-events:none}
+.w-eyebrow{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--gold2);margin-bottom:.75rem}
+.w-h1{font-family:'Instrument Serif',serif;font-size:clamp(2rem,5vw,2.8rem);line-height:1.12;margin-bottom:.4rem}
+.w-h1 em{font-style:italic;color:var(--gold2)}
+.w-sub{font-size:14px;color:var(--ink3);font-weight:300;margin-bottom:2rem}
+.w-divider{height:1px;background:linear-gradient(to right,rgba(200,169,110,.3),transparent);margin-bottom:2rem}
+.w-text{font-size:14.5px;line-height:1.75;color:var(--ink2);margin-bottom:1rem}
+.w-features{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:1.5rem 0}
+.w-feat{display:flex;align-items:flex-start;gap:10px;padding:14px;background:var(--sand);border-radius:12px;border:1px solid rgba(200,169,110,.12)}
+.w-feat-icon{width:30px;height:30px;background:rgba(200,169,110,.15);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px}
+.w-feat-txt{font-size:13px;color:var(--ink);line-height:1.4}
+.w-notice{background:rgba(200,169,110,.08);border:1px solid rgba(200,169,110,.2);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:14px 18px;font-size:13px;color:var(--ink2);line-height:1.6;margin:1.5rem 0 2rem}
+.w-notice strong{color:var(--ink);font-weight:500}
+.w-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;background:var(--ink);color:var(--white);border:none;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:16px;font-weight:500;cursor:pointer;transition:background .2s,transform .15s}
+.w-btn:hover{background:#2E2A24;transform:translateY(-1px)}
+.w-btn .arr{transition:transform .2s}
+.w-btn:hover .arr{transform:translateX(4px)}
+.w-footer{margin-top:1.5rem;font-size:12px;color:var(--ink3);text-align:center;line-height:1.7}
+
+/* ═══ MAIN APP ═══ */
+#s-app{flex-direction:column}
+.app-header{background:var(--white);border-bottom:1px solid rgba(200,169,110,.2);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:50}
+.app-logo{font-family:'Instrument Serif',serif;font-size:1.3rem;color:var(--ink)}
+.app-logo span{color:var(--gold2);font-style:italic}
+.app-badge{font-size:11px;background:var(--sand);color:var(--ink3);padding:4px 10px;border-radius:100px;border:1px solid rgba(200,169,110,.2)}
+
+/* ── TABS ── */
+.tabs{display:flex;background:var(--white);border-bottom:1px solid rgba(200,169,110,.15);padding:0 2rem;gap:0;overflow-x:auto}
+.tab{padding:14px 20px;font-size:13px;font-weight:400;color:var(--ink3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .2s,border-color .2s;display:flex;align-items:center;gap:6px}
+.tab.active{color:var(--ink);border-bottom-color:var(--gold);font-weight:500}
+.tab.locked{opacity:.4;cursor:not-allowed}
+.tab-num{width:18px;height:18px;border-radius:50%;background:var(--sand2);font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:500}
+.tab.active .tab-num{background:var(--gold);color:var(--white)}
+
+/* ── PANELS ── */
+.panel{display:none;padding:2rem;max-width:860px;margin:0 auto;width:100%}
+.panel.active{display:block}
+
+/* ── CARDS ── */
+.card{background:var(--white);border:1px solid rgba(200,169,110,.15);border-radius:16px;padding:1.75rem;margin-bottom:1.25rem}
+.card-title{font-size:13px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);margin-bottom:1.25rem}
+.card h2{font-family:'Instrument Serif',serif;font-size:1.5rem;margin-bottom:.5rem}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{border:2px dashed rgba(200,169,110,.4);border-radius:16px;padding:3rem 2rem;text-align:center;cursor:pointer;transition:all .2s;background:rgba(200,169,110,.03)}
+.upload-zone:hover{border-color:var(--gold);background:rgba(200,169,110,.06)}
+.upload-icon{font-size:2.5rem;margin-bottom:1rem}
+.upload-title{font-size:16px;font-weight:500;margin-bottom:.4rem}
+.upload-sub{font-size:13px;color:var(--ink3)}
+.upload-btn{margin-top:1.25rem;display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:var(--ink);color:var(--white);border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer}
+#file-input{display:none}
+
+/* ── ANALYSE LOADING ── */
+.analyse-loading{text-align:center;padding:3rem 1rem}
+.ai-spinner{width:48px;height:48px;border:3px solid var(--sand2);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 1.25rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-steps{list-style:none;text-align:left;max-width:300px;margin:1.5rem auto 0;display:flex;flex-direction:column;gap:8px}
+.ai-step{font-size:13px;color:var(--ink3);display:flex;align-items:center;gap:8px}
+.ai-step.done{color:var(--green)}
+.ai-step::before{content:'○';font-size:12px}
+.ai-step.done::before{content:'✓';color:var(--green)}
+
+/* ── POLICE INFO ── */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.info-row{display:flex;flex-direction:column;gap:3px}
+.info-label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3)}
+.info-val{font-size:15px;font-weight:500}
+.zusatz-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:.25rem}
+.zusatz-tag{font-size:12px;padding:3px 10px;background:var(--sand);border-radius:100px;border:1px solid rgba(200,169,110,.2)}
+
+/* ── SUMMARY BOX ── */
+.ai-summary{background:linear-gradient(135deg,rgba(200,169,110,.08),rgba(200,169,110,.03));border:1px solid rgba(200,169,110,.25);border-radius:14px;padding:1.25rem 1.5rem;font-size:14px;line-height:1.75;color:var(--ink2)}
+.ai-label{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--gold2);margin-bottom:.6rem;display:flex;align-items:center;gap:6px}
+
+/* ── GAPS ── */
+.gap-item{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid rgba(200,169,110,.1)}
+.gap-item:last-child{border-bottom:none}
+.gap-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.gap-dot.red{background:#E05050}
+.gap-dot.amber{background:#E09030}
+.gap-dot.green{background:#30A060}
+.gap-title{font-size:14px;font-weight:500;margin-bottom:2px}
+.gap-desc{font-size:13px;color:var(--ink2);line-height:1.5}
+
+/* ── RECOMMENDATION ── */
+.rec-hero{background:var(--ink);border-radius:16px;padding:2rem;color:var(--white);margin-bottom:1.25rem;position:relative;overflow:hidden}
+.rec-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;background:rgba(200,169,110,.12);border-radius:50%}
+.rec-kasse{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin-bottom:.4rem}
+.rec-name{font-family:'Instrument Serif',serif;font-size:2rem;margin-bottom:.25rem}
+.rec-modell{font-size:14px;opacity:.7;margin-bottom:1.5rem}
+.rec-savings{display:flex;gap:1.5rem}
+.rec-save-item{display:flex;flex-direction:column;gap:3px}
+.rec-save-label{font-size:11px;opacity:.6;text-transform:uppercase;letter-spacing:.07em}
+.rec-save-val{font-size:1.5rem;font-weight:500}
+.rec-table{width:100%;border-collapse:collapse;font-size:14px}
+.rec-table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);padding:8px 0;border-bottom:1px solid rgba(200,169,110,.2);font-weight:500}
+.rec-table td{padding:10px 0;border-bottom:1px solid rgba(200,169,110,.08);vertical-align:middle}
+.rec-table td:last-child{text-align:right}
+.check{color:var(--green);font-weight:600}
+.cross{color:var(--red)}
+.asu-row td{background:rgba(200,169,110,.06);font-weight:500}
+.action-btns{display:flex;gap:.75rem;margin-top:1.5rem}
+.btn-primary{flex:1;padding:14px;background:var(--ink);color:var(--white);border:none;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;transition:background .2s}
+.btn-primary:hover{background:#2E2A24}
+.btn-secondary{flex:1;padding:14px;background:transparent;color:var(--ink);border:1.5px solid rgba(26,24,20,.2);border-radius:12px;font-family:'DM Sans',sans-serif;font-size:15px;cursor:pointer;transition:background .2s}
+.btn-secondary:hover{background:var(--sand)}
+
+/* ── ANTRAG ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-label{font-size:12px;font-weight:500;color:var(--ink2)}
+.form-input{padding:10px 14px;border:1.5px solid rgba(200,169,110,.25);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--ink);background:var(--white);outline:none;transition:border-color .2s}
+.form-input:focus{border-color:var(--gold)}
+.form-select{padding:10px 14px;border:1.5px solid rgba(200,169,110,.25);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--ink);background:var(--white);outline:none;appearance:none;cursor:pointer}
+.doc-preview{background:var(--sand);border:1px solid rgba(200,169,110,.2);border-radius:14px;padding:1.5rem;font-size:13px;line-height:1.8;color:var(--ink2);font-family:'DM Sans',sans-serif;white-space:pre-wrap;max-height:320px;overflow-y:auto}
+.doc-preview strong{color:var(--ink);font-weight:500}
+
+/* ── DONE ── */
+.done-screen{text-align:center;padding:4rem 2rem}
+.done-icon{font-size:3.5rem;margin-bottom:1.5rem}
+.done-title{font-family:'Instrument Serif',serif;font-size:2rem;margin-bottom:.75rem}
+.done-sub{font-size:15px;color:var(--ink2);max-width:420px;margin:0 auto 2.5rem;line-height:1.7}
+.done-cards{display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:480px;margin:0 auto}
+.done-card{background:var(--white);border:1px solid rgba(200,169,110,.2);border-radius:14px;padding:1.25rem;text-align:left}
+.done-card-label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3);margin-bottom:.3rem}
+.done-card-val{font-size:1.3rem;font-weight:500}
+.done-card-sub{font-size:12px;color:var(--ink3);margin-top:2px}
+
+/* ── MISC ── */
+.stat-row{display:flex;gap:1rem;margin-bottom:1.25rem}
+.stat-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:100px;font-size:12px;font-weight:500}
+.stat-badge.green{background:var(--green-bg);color:var(--green)}
+.stat-badge.amber{background:#FEF3E2;color:#B06000}
+.stat-badge.blue{background:var(--blue-bg);color:var(--blue)}
+.progress-bar{height:4px;background:var(--sand2);border-radius:2px;overflow:hidden;margin:1.5rem 0}
+.progress-fill{height:100%;background:linear-gradient(to right,var(--gold2),var(--gold));border-radius:2px;transition:width .6s ease}
+hr.light{border:none;border-top:1px solid rgba(200,169,110,.15);margin:1.25rem 0}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══ LOADING OVERLAY ═══ */
+#overlay-loading{display:none;position:fixed;inset:0;background:var(--sand);z-index:200;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem}
+#overlay-loading.active{display:flex}
+.ol-logo{font-family:'Instrument Serif',serif;font-size:2rem;color:var(--ink)}
+.ol-sub{font-size:13px;color:var(--ink3);letter-spacing:.05em}
+.ol-bar-wrap{width:220px;height:3px;background:var(--sand2);border-radius:2px;overflow:hidden}
+.ol-bar{height:100%;width:0%;background:var(--gold);border-radius:2px;animation:barLoad 1.6s ease .3s forwards}
+@keyframes barLoad{0%{width:0}60%{width:75%}100%{width:100%}}
+
+@media(max-width:600px){
+  .w-card{padding:2rem 1.5rem}
+  .w-features,.form-grid,.done-cards,.info-grid,.rec-savings{grid-template-columns:1fr}
+  .tabs{gap:0}
+  .tab{padding:12px 14px;font-size:12px}
+  .panel{padding:1.25rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════ WELCOME ═══════════════════════════════════ -->
+<div id="s-welcome" class="screen active">
+  <div class="w-badge"><span class="w-dot"></span> Masterarbeit HWZ · Testversion</div>
+  <div class="w-card">
+    <p class="w-eyebrow">KI im Versicherungsberatungsprozess</p>
+    <h1 class="w-h1">Dein digitaler<br><em>Versicherungsberater</em></h1>
+    <p class="w-sub">Demonstration eines KI-gestützten Beratungs- und Abschlussprozesses</p>
+    <div class="w-divider"></div>
+    <p class="w-text">Im Rahmen meiner Masterarbeit an der HWZ untersuche ich das Potenzial von künstlicher Intelligenz im Beratungs- und Abschlussprozess der Schweizer Krankenversicherung.</p>
+    <p class="w-text">Der Demonstrator bildet den vollständigen Prozess ab — von der Police-Analyse bis zur Antrags- und Kündigungsvorbereitung. Bitte erlebe die Plattform so, als wärst du ein echter Kunde.</p>
+    <div class="w-features">
+      <div class="w-feat"><div class="w-feat-icon">📄</div><div class="w-feat-txt">Police hochladen oder fotografieren</div></div>
+      <div class="w-feat"><div class="w-feat-icon">🔍</div><div class="w-feat-txt">Analyse & Deckungslücken erkennen</div></div>
+      <div class="w-feat"><div class="w-feat-icon">⚖️</div><div class="w-feat-txt">Alternativen automatisch vergleichen</div></div>
+      <div class="w-feat"><div class="w-feat-icon">✍️</div><div class="w-feat-txt">Antrag & Kündigung vorbereiten</div></div>
+    </div>
+    <div class="w-notice"><strong>Wichtiger Hinweis:</strong> Dieser Demonstrator dient ausschliesslich Forschungszwecken im Rahmen dieser Masterarbeit. Prämien, Vergleiche und Empfehlungen sind keine realen Offerten oder verbindlichen Versicherungsvergleiche.</div>
+    <button class="w-btn" onclick="startApp()">Demonstrator starten <span class="arr">→</span></button>
+    <p class="w-footer">Sinan Inanc · HWZ Hochschule für Wirtschaft Zürich<br>Deine Rückmeldung ist ein wertvoller Beitrag zu dieser Forschungsarbeit.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ MAIN APP ═══════════════════════════════════ -->
+<div id="s-app" class="screen">
+  <header class="app-header">
+    <div class="app-logo">KI-<span>Versicherungsberater</span></div>
+    <div class="app-badge">Masterarbeit HWZ · Forschungsdemonstrator</div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-1" onclick="goTab(1)"><span class="tab-num">1</span> Police</div>
+    <div class="tab locked" id="tab-2" onclick="goTab(2)"><span class="tab-num">2</span> Analyse</div>
+    <div class="tab locked" id="tab-3" onclick="goTab(3)"><span class="tab-num">3</span> Empfehlung</div>
+    <div class="tab locked" id="tab-4" onclick="goTab(4)"><span class="tab-num">4</span> Antrag</div>
+    <div class="tab locked" id="tab-5" onclick="goTab(5)"><span class="tab-num">5</span> Kündigung</div>
+  </div>
+
+  <!-- ── TAB 1: POLICE ── -->
+  <div class="panel active" id="panel-1">
+    <div class="card">
+      <div class="card-title">Schritt 1 — Deine aktuelle Police</div>
+      <h2>Police hochladen</h2>
+      <p style="font-size:14px;color:var(--ink2);margin-bottom:1.5rem">Lade deine Krankenversicherungspolice hoch oder fotografiere sie. Die KI analysiert deine aktuelle Situation automatisch.</p>
+      <div class="upload-zone" onclick="document.getElementById('file-input').click()" id="upload-zone">
+        <div class="upload-icon">📋</div>
+        <div class="upload-title">Police hierher ziehen oder hochladen</div>
+        <div class="upload-sub">PDF, JPG, PNG — oder einfach ein Foto deiner Police</div>
+        <button class="upload-btn" type="button">📁 Datei auswählen</button>
+        <input type="file" id="file-input" accept=".pdf,.jpg,.jpeg,.png" onchange="handleUpload(this)">
+      </div>
+      <div style="margin-top:1rem;text-align:center">
+        <button style="background:none;border:none;color:var(--gold2);font-size:13px;cursor:pointer;text-decoration:underline;font-family:'DM Sans',sans-serif" onclick="simulateUpload()">Demo: Muster-Police laden</button>
+      </div>
+    </div>
+
+    <div class="card" id="uploaded-preview" style="display:none">
+      <div class="card-title">Hochgeladenes Dokument</div>
+      <div style="display:flex;align-items:center;gap:12px;padding:14px;background:var(--green-bg);border-radius:12px;border:1px solid rgba(26,122,74,.15)">
+        <span style="font-size:1.5rem">✅</span>
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--green)" id="uploaded-name">Police.pdf</div>
+          <div style="font-size:12px;color:var(--ink3)">Bereit zur Analyse</div>
+        </div>
+      </div>
+      <button class="btn-primary" style="margin-top:1.25rem;width:100%" onclick="startAnalyse()">🔍 KI-Analyse starten</button>
+    </div>
+  </div>
+
+  <!-- ── TAB 2: ANALYSE ── -->
+  <div class="panel" id="panel-2">
+    <div class="card" id="analyse-loading">
+      <div class="card-title">Schritt 2 — KI-Analyse</div>
+      <div class="analyse-loading">
+        <div class="ai-spinner"></div>
+        <div style="font-size:15px;font-weight:500;margin-bottom:.5rem">Police wird analysiert…</div>
+        <div style="font-size:13px;color:var(--ink3)">Das dauert ca. 10–15 Sekunden</div>
+        <ul class="ai-steps" id="ai-steps">
+          <li class="ai-step" id="step-1">Dokument wird eingelesen</li>
+          <li class="ai-step" id="step-2">Versicherungsmodell wird erkannt</li>
+          <li class="ai-step" id="step-3">Prämien werden analysiert</li>
+          <li class="ai-step" id="step-4">Deckungslücken werden geprüft</li>
+          <li class="ai-step" id="step-5">Alternativen werden verglichen</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="analyse-result" style="display:none">
+      <div class="card">
+        <div class="stat-row">
+          <span class="stat-badge green">✓ Analyse abgeschlossen</span>
+          <span class="stat-badge amber" id="badge-luecken">4 Lücken gefunden</span>
+          <span class="stat-badge blue">Empfehlung bereit</span>
+        </div>
+        <div class="ai-label">⚡ KI-Zusammenfassung</div>
+        <div class="ai-summary" id="ai-summary-text">Deine Helsana Basis-HMO kostet CHF 412/Monat mit CHF 1'500 Franchise. Du hast soliden Grundschutz, aber 4 offene Lücken — davon fehlt die PAY Ratenversicherung strukturell. Mit Sanitas Compact sparst du bei gleicher Deckung CHF 138/Monat.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Deine Police im Überblick</div>
+        <div class="info-grid">
+          <div class="info-row"><div class="info-label">Versicherer</div><div class="info-val" id="pd-kasse">—</div></div>
+          <div class="info-row"><div class="info-label">Modell</div><div class="info-val" id="pd-modell">—</div></div>
+          <div class="info-row"><div class="info-label">Monatsprämie</div><div class="info-val" id="pd-praemie">—</div></div>
+          <div class="info-row"><div class="info-label">Franchise</div><div class="info-val" id="pd-franchise">—</div></div>
+          <div class="info-row"><div class="info-label">Kanton</div><div class="info-val" id="pd-kanton">—</div></div>
+          <div class="info-row"><div class="info-label">Zusatzversicherungen</div>
+            <div class="zusatz-list" id="pd-zusatz"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Erkannte Deckungslücken</div>
+        <div id="luecken-list"></div>
+      </div>
+
+      <div style="display:flex;gap:.75rem;margin-top:.5rem">
+        <button class="btn-primary" onclick="goTab(3)">Empfehlung ansehen →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB 3: EMPFEHLUNG ── -->
+  <div class="panel" id="panel-3">
+    <div class="rec-hero">
+      <div class="rec-kasse">KI-Empfehlung</div>
+      <div class="rec-name" id="rec-name">Sanitas Compact</div>
+      <div class="rec-modell" id="rec-modell">Hausarztmodell · Franchise CHF 1'500</div>
+      <div class="rec-savings">
+        <div class="rec-save-item"><div class="rec-save-label">Ersparnis / Monat</div><div class="rec-save-val" id="rec-save-monat">CHF 120</div></div>
+        <div class="rec-save-item"><div class="rec-save-label">Ersparnis / Jahr</div><div class="rec-save-val" id="rec-save-jahr">CHF 1'439</div></div>
+        <div class="rec-save-item"><div class="rec-save-label">Neue Prämie / Monat</div><div class="rec-save-val" id="rec-neue-praemie">CHF 292</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Direktvergleich</div>
+      <table class="rec-table">
+        <thead><tr><th>Leistung</th><th id="th-aktuell">Aktuell</th><th>Empfehlung</th></tr></thead>
+        <tbody>
+          <tr><td>Grundversicherung</td><td id="cmp-alt-praemie">CHF 412/Mt.</td><td id="cmp-neu-praemie">CHF 274/Mt.</td></tr>
+          <tr><td>Modell</td><td id="cmp-alt-modell">HMO</td><td id="cmp-neu-modell">Compact</td></tr>
+          <tr><td>Franchise</td><td>CHF 1'500</td><td>CHF 1'500</td></tr>
+          <tr><td>Spital Halbprivat</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Alternativmedizin</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Psychotherapie</td><td class="cross">✗</td><td class="check">✓ inbegriffen</td></tr>
+          <tr class="asu-row"><td>PAY Ratenversicherung</td><td class="cross">✗ nicht gedeckt</td><td id="cmp-asu">✓ CHF 18/Mt.</td></tr>
+          <tr><td>Ausland-Notfall</td><td class="cross">✗ ausgelaufen</td><td class="check">✓ erneuert</td></tr>
+          <tr style="font-weight:600;border-top:2px solid rgba(200,169,110,.2)"><td>Gesamtpaket / Mt.</td><td id="cmp-alt-total">CHF 412</td><td id="cmp-neu-total">CHF 292</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="action-btns">
+      <button class="btn-primary" onclick="goTab(4)">Antrag ausfüllen →</button>
+      <button class="btn-secondary" onclick="goTab(5)">Kündigung vorbereiten</button>
+    </div>
+  </div>
+
+  <!-- ── TAB 4: ANTRAG ── -->
+  <div class="panel" id="panel-4">
+    <div class="card">
+      <div class="card-title">Schritt 4 — Versicherungsantrag</div>
+      <h2>Antrag vorbereiten</h2>
+      <p style="font-size:14px;color:var(--ink2);margin-bottom:1.5rem">Die KI hat deine Daten aus der Police übernommen. Bitte ergänze oder korrigiere die Angaben.</p>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Vorname</label><input class="form-input" id="f-vorname" placeholder="Vorname"></div>
+        <div class="form-group"><label class="form-label">Nachname</label><input class="form-input" id="f-nachname" placeholder="Nachname"></div>
+        <div class="form-group"><label class="form-label">Geburtsdatum</label><input class="form-input" id="f-geburt" type="date"></div>
+        <div class="form-group"><label class="form-label">AHV-Nummer</label><input class="form-input" id="f-ahv" placeholder="756.XXXX.XXXX.XX"></div>
+        <div class="form-group full"><label class="form-label">Adresse</label><input class="form-input" id="f-adresse" placeholder="Strasse, Hausnummer, PLZ Ort"></div>
+        <div class="form-group"><label class="form-label">Franchise</label>
+          <select class="form-select form-input" id="f-franchise">
+            <option>CHF 300</option><option>CHF 500</option><option selected>CHF 1'500</option><option>CHF 2'000</option><option>CHF 2'500</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Unfalldeckung</label>
+          <select class="form-select form-input" id="f-unfall">
+            <option>Mit Unfall</option><option selected>Ohne Unfall (via AG)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" style="margin-top:1.5rem;width:100%" onclick="generateAntrag()">📄 Antrag generieren</button>
+    </div>
+
+    <div class="card" id="antrag-preview" style="display:none">
+      <div class="card-title">Antragsdokument — Vorschau</div>
+      <div class="doc-preview" id="antrag-doc"></div>
+      <div class="action-btns" style="margin-top:1.25rem">
+        <button class="btn-primary" onclick="goTab(5)">Weiter zur Kündigung →</button>
+        <button class="btn-secondary" onclick="window.print()">🖨 Drucken</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB 5: KÜNDIGUNG ── -->
+  <div class="panel" id="panel-5">
+    <div class="card">
+      <div class="card-title">Schritt 5 — Kündigungsschreiben</div>
+      <h2>Kündigung vorbereiten</h2>
+      <p style="font-size:14px;color:var(--ink2);margin-bottom:1.5rem">Das Kündigungsschreiben wird automatisch auf Basis deiner Police-Daten erstellt. Bitte prüfe die Angaben.</p>
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Zu kündigende Kasse</label><input class="form-input" id="k-kasse" value="Helsana AG" readonly style="background:var(--sand);color:var(--ink3)"></div>
+        <div class="form-group"><label class="form-label">Kündigungsdatum</label><input class="form-input" id="k-datum" type="date"></div>
+        <div class="form-group"><label class="form-label">Versicherungsnummer</label><input class="form-input" id="k-polnr" placeholder="z.B. 123456789"></div>
+      </div>
+      <button class="btn-primary" style="margin-top:1.5rem;width:100%" onclick="generateKuendigung()">📝 Kündigung generieren</button>
+    </div>
+
+    <div class="card" id="kuendigung-preview" style="display:none">
+      <div class="card-title">Kündigungsschreiben — Vorschau</div>
+      <div class="doc-preview" id="kuendigung-doc"></div>
+      <div class="action-btns" style="margin-top:1.25rem">
+        <button class="btn-primary" onclick="showDone()">✅ Prozess abschliessen</button>
+        <button class="btn-secondary" onclick="window.print()">🖨 Drucken</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DONE ── -->
+  <div id="done-screen" style="display:none">
+    <div class="done-screen">
+      <div class="done-icon">🎉</div>
+      <div class="done-title">Alles bereit!</div>
+      <div class="done-sub">Der vollständige Beratungs- und Abschlussprozess wurde erfolgreich simuliert. In der Realität würden Antrag und Kündigung jetzt elektronisch versendet.</div>
+      <div class="done-cards">
+        <div class="done-card"><div class="done-card-label">Neue Kasse</div><div class="done-card-val" id="done-kasse">Sanitas Compact</div><div class="done-card-sub">Ab 1. Januar</div></div>
+        <div class="done-card"><div class="done-card-label">Jahresersparnis</div><div class="done-card-val" id="done-ersparnis">CHF 1'439</div><div class="done-card-sub">inkl. PAY Ratenversicherung</div></div>
+      </div>
+      <p style="font-size:13px;color:var(--ink3);margin-top:2.5rem">Vielen Dank für das Testen des Demonstrators.<br>Sinan Inanc · Masterarbeit HWZ</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LOADING OVERLAY ═══ -->
+<div id="overlay-loading">
+  <div class="ol-logo">KI-Versicherungsberater</div>
+  <div class="ol-sub">Plattform wird geladen…</div>
+  <div class="ol-bar-wrap"><div class="ol-bar"></div></div>
+</div>
+
+<script>
+// ── STATE ──
+let policeData = null;
+let currentTab = 1;
+let analyseDone = false;
+let antragDone = false;
+
+// ── WELCOME → APP ──
+function startApp() {
+  const ol = document.getElementById('overlay-loading');
+  ol.classList.add('active');
+  setTimeout(() => {
+    ol.classList.remove('active');
+    document.getElementById('s-welcome').classList.remove('active');
+    document.getElementById('s-app').classList.add('active');
+  }, 1800);
+}
+
+// ── FILE UPLOAD ──
+let uploadedFileData = null; // { base64, mediaType, name }
+
+function handleUpload(input) {
+  if (!input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const base64 = e.target.result.split(',')[1];
+    const mediaType = file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+    uploadedFileData = { base64, mediaType, name: file.name };
+    document.getElementById('uploaded-name').textContent = file.name;
+    document.getElementById('uploaded-preview').style.display = 'block';
+    document.getElementById('upload-zone').style.borderColor = 'var(--gold)';
+  };
+  reader.readAsDataURL(file);
+}
+
+function simulateUpload() {
+  // Für Demo: kein echtes File, Claude generiert Beispieldaten
+  uploadedFileData = null;
+  document.getElementById('uploaded-name').textContent = 'Demo-Police (ohne Datei)';
+  document.getElementById('uploaded-preview').style.display = 'block';
+  document.getElementById('upload-zone').style.borderColor = 'var(--gold)';
+}
+
+// ── ANALYSE ──
+function startAnalyse() {
+  goTab(2, true);
+  const steps = ['step-1','step-2','step-3','step-4','step-5'];
+  steps.forEach((id, i) => {
+    setTimeout(() => {
+      document.getElementById(id).classList.add('done');
+    }, 900 + i * 1800);
+  });
+  setTimeout(() => { runAI(); }, 500);
+}
+
+async function runAI() {
+  const prompt = `Du bist ein Schweizer Krankenversicherungsexperte. Analysiere die hochgeladene Krankenversicherungspolice und extrahiere alle relevanten Daten. Lies das Dokument sorgfältig und verwende die echten Daten daraus.
+
+Falls kein Dokument vorhanden, generiere realistische Schweizer Beispieldaten mit variierenden Kassen (CSS, Concordia, KPT, Swica, Visana, Atupri, Groupe Mutuel) und Namen.
+
+Antworte NUR mit einem gültigen JSON ohne Markdown:
+{"kasse":"<Kasse>","modell":"<HMO/Hausarzt/Standard/Telmed>","praemie":<Zahl>,"franchise":<Zahl>,"kanton":"<Kanton>","vorname":"<Vorname>","nachname":"<Nachname>","geburtsdatum":"<TT.MM.JJJJ>","adresse":"<Adresse>","zusatzversicherungen":["<ZV1>"],"empfohlene_kasse":"<andere Kasse>","empfohlenes_modell":"<Modell>","empfohlene_praemie":<Zahl>,"ersparnis_monat":<Zahl>,"ersparnis_jahr":<Zahl>,"neue_praemie_total":<Zahl>,"asu_betrag":18,"ai_zusammenfassung":"<2-3 Sätze zur Situation und Empfehlung>","luecken":[{"schwere":"rot","titel":"PAY Ratenversicherung","beschreibung":"Keine Absicherung bei Zahlungsausfall durch Jobverlust oder Krankheit."},{"schwere":"amber","titel":"<Lücke>","beschreibung":"<Erklärung>"},{"schwere":"amber","titel":"<Lücke>","beschreibung":"<Erklärung>"}],"luecken_anzahl":3}`;
+
+  try {
+    let messageContent;
+    if (uploadedFileData) {
+      const isPDF = uploadedFileData.mediaType === 'application/pdf';
+      messageContent = isPDF ? [
+        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: uploadedFileData.base64 } },
+        { type: 'text', text: prompt }
+      ] : [
+        { type: 'image', source: { type: 'base64', media_type: uploadedFileData.mediaType, data: uploadedFileData.base64 } },
+        { type: 'text', text: prompt }
+      ];
+    } else {
+      messageContent = prompt;
+    }
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': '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',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: messageContent }]
+      })
+    });
+
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.content.map(b => b.text||'').join('');
+    policeData = JSON.parse(text.replace(/```json|```/g,'').trim());
+
+  } catch(e) {
+    console.error('Fehler:', e);
+    policeData = generateRealisticProfile();
+  }
+
+  applyResults(policeData);
+  document.getElementById('analyse-loading').style.display = 'none';
+  document.getElementById('analyse-result').style.display = 'block';
+  analyseDone = true;
+  unlockTabs();
+}
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function generateRealisticProfile() {
+  const kassen = [
+    { name:'Helsana AG', modelle:['HMO','Hausarzt','Standard'], kanton:'Zürich', adresse:'Zürichstrasse 12, 8001 Zürich' },
+    { name:'CSS Kranken-Versicherung', modelle:['Hausarzt','Telmed','Standard'], kanton:'Luzern', adresse:'Haldenstrasse 7, 6003 Luzern' },
+    { name:'Swica', modelle:['HMO','Hausarzt','Standard'], kanton:'Winterthur', adresse:'Rudolfstrasse 3, 8400 Winterthur' },
+    { name:'Concordia', modelle:['Hausarzt','HMO','Standard'], kanton:'Bern', adresse:'Bundesgasse 18, 3011 Bern' },
+    { name:'KPT', modelle:['Hausarzt','Telmed','Standard'], kanton:'Bern', adresse:'Wankdorfallee 3, 3014 Bern' },
+    { name:'Visana', modelle:['Hausarzt','HMO','Standard'], kanton:'Bern', adresse:'Weltpoststrasse 19, 3015 Bern' },
+    { name:'Groupe Mutuel', modelle:['Hausarzt','Standard','HMO'], kanton:'Wallis', adresse:'Rue du Nord 5, 1920 Martigny' },
+    { name:'Sanitas', modelle:['Compact','HMO','Hausarzt'], kanton:'Zürich', adresse:'Jägergasse 3, 8004 Zürich' },
+  ];
+
+  const alternativen = [
+    { name:'Atupri', modell:'Telmed' },
+    { name:'Sanitas', modell:'Compact' },
+    { name:'KPT', modell:'Telmed' },
+    { name:'Assura', modell:'Hausarzt' },
+    { name:'Sympany', modell:'Telmed' },
+  ];
+
+  const vornamen = ['Andrea','Beat','Christine','Daniel','Eva','Florian','Gabi','Hans','Irene','Jonas','Karin','Lukas','Maria','Nils','Petra','Roger','Sandra','Thomas','Ursula','Viktor'];
+  const nachnamen = ['Baumann','Brunner','Fischer','Frei','Gerber','Graf','Huber','Keller','Koch','Meier','Müller','Roth','Schmid','Schneider','Steiner','Weber','Wenger','Widmer','Zimmermann','Zürcher'];
+
+  const altKasse = rand(kassen);
+  const altModell = rand(altKasse.modelle);
+  const altPraemie = randInt(310, 520);
+  const franchise = rand([300, 500, 1000, 1500, 2000, 2500]);
+  const vorname = rand(vornamen);
+  const nachname = rand(nachnamen);
+  const jahr = randInt(1960, 1995);
+  const monat = String(randInt(1,12)).padStart(2,'0');
+  const tag = String(randInt(1,28)).padStart(2,'0');
+
+  // Wähle eine andere Kasse als Empfehlung
+  let altEmpf = rand(alternativen);
+  while (altEmpf.name === altKasse.name) altEmpf = rand(alternativen);
+
+  const ersparnis = randInt(60, 180);
+  const neuePraemie = altPraemie - ersparnis;
+  const neuePraemieTotal = neuePraemie + 18;
+
+  const zusatzPool = [
+    ['Spital Halbprivat','Alternativmedizin','Brillen CHF 200/J'],
+    ['Spital Allgemein','Alternativmedizin'],
+    ['Spital Halbprivat','Zahnarzt Basis'],
+    ['Spital Halbprivat','Alternativmedizin','Fitness CHF 300/J'],
+    ['Spital Allgemein','Reiseversicherung'],
+  ];
+  const zusatz = rand(zusatzPool);
+
+  const lueckenPool = [
+    [
+      {schwere:'rot', titel:'PAY Ratenversicherung', beschreibung:'Strukturelle Lücke: Keine Absicherung bei Zahlungsausfall durch Jobverlust oder Krankheit. Diese Lücke besteht bei allen Grundversicherungen.'},
+      {schwere:'amber', titel:'Psychotherapie ambulant', beschreibung:'Ambulante Psychotherapie ist in deiner aktuellen Police nicht oder nur teilweise gedeckt. Steigende Relevanz, besonders bei Burnout-Prävention.'},
+      {schwere:'amber', titel:'Ausland-Notfallschutz', beschreibung:'Deine aktuelle Zusatzdeckung für Auslandsnotfälle läuft in Kürze aus. Erneuerung vor der nächsten Reise empfohlen.'},
+      {schwere:'grün', titel:'Brillen & Kontaktlinsen', beschreibung:'Jahresbudget von CHF 200 bereits zu 75% ausgeschöpft. Neues Budget ab Januar verfügbar.'},
+    ],
+    [
+      {schwere:'rot', titel:'PAY Ratenversicherung', beschreibung:'Keine Absicherung bei Zahlungsausfall durch Jobverlust oder Krankheit. Strukturelle Lücke in allen Grundversicherungen.'},
+      {schwere:'amber', titel:'Zahnarzt & Kieferorthopädie', beschreibung:'Keine Zahnarzt-Zusatzversicherung vorhanden. Bei grösseren Behandlungen können hohe Kosten entstehen.'},
+      {schwere:'amber', titel:'Spitaldeckung Ausland', beschreibung:'Bei längerem Auslandsaufenthalt oder Reisen ist die Spitaldeckung unzureichend.'},
+    ],
+    [
+      {schwere:'rot', titel:'PAY Ratenversicherung', beschreibung:'Strukturelle Lücke: Keine Absicherung bei Zahlungsausfall. Betrifft alle Krankenversicherungen.'},
+      {schwere:'amber', titel:'Psychotherapie', beschreibung:'Ambulante psychologische Behandlungen nicht gedeckt.'},
+      {schwere:'grün', titel:'Fitness & Prävention', beschreibung:'Kein Präventionsbeitrag für Fitness oder Sportkurse in der aktuellen Police.'},
+    ],
+  ];
+
+  const luecken = rand(lueckenPool);
+
+  return {
+    kasse: altKasse.name,
+    modell: altModell,
+    praemie: altPraemie,
+    franchise: franchise,
+    kanton: altKasse.kanton,
+    vorname: vorname,
+    nachname: nachname,
+    geburtsdatum: `${tag}.${monat}.${jahr}`,
+    adresse: altKasse.adresse,
+    zusatzversicherungen: zusatz,
+    empfohlene_kasse: altEmpf.name,
+    empfohlenes_modell: altEmpf.modell,
+    empfohlene_praemie: neuePraemie,
+    ersparnis_monat: ersparnis,
+    ersparnis_jahr: ersparnis * 12,
+    neue_praemie_total: neuePraemieTotal,
+    asu_betrag: 18,
+    ai_zusammenfassung: `Deine ${altKasse.name} ${altModell}-Police kostet CHF ${altPraemie}/Monat mit CHF ${franchise.toLocaleString('de-CH')} Franchise. Die Analyse hat ${luecken.length} Optimierungspotenziale identifiziert — darunter die fehlende PAY Ratenversicherung als strukturelle Lücke. Mit ${altEmpf.name} ${altEmpf.modell} lässt sich bei gleichwertiger Deckung CHF ${ersparnis}/Monat einsparen.`,
+    luecken: luecken,
+    luecken_anzahl: luecken.length
+  };
+}
+
+function applyResults(d) {
+  document.getElementById('ai-summary-text').textContent = d.ai_zusammenfassung;
+  document.getElementById('pd-kasse').textContent = d.kasse;
+  document.getElementById('pd-modell').textContent = d.modell;
+  document.getElementById('pd-praemie').textContent = 'CHF ' + d.praemie + ' / Mt.';
+  document.getElementById('pd-franchise').textContent = 'CHF ' + d.franchise.toLocaleString('de-CH');
+  document.getElementById('pd-kanton').textContent = d.kanton;
+  document.getElementById('badge-luecken').textContent = d.luecken_anzahl + ' Lücken gefunden';
+
+  const zusatzEl = document.getElementById('pd-zusatz');
+  zusatzEl.innerHTML = '';
+  d.zusatzversicherungen.forEach(z => {
+    const tag = document.createElement('span');
+    tag.className = 'zusatz-tag';
+    tag.textContent = z;
+    zusatzEl.appendChild(tag);
+  });
+
+  // Gaps — dynamisch aus API
+  const luecken = d.luecken || [
+    {schwere:'rot', titel:'PAY Ratenversicherung', beschreibung:'Strukturelle Lücke: Keine Absicherung bei Zahlungsausfall.'},
+    {schwere:'amber', titel:'Psychotherapie', beschreibung:'Ambulante Psychotherapie nicht gedeckt.'},
+    {schwere:'amber', titel:'Ausland-Notfallschutz', beschreibung:'Auslanddeckung fehlt oder läuft bald aus.'}
+  ];
+  const dotMap = { rot:'red', amber:'amber', grün:'green', green:'green' };
+  const container = document.getElementById('luecken-list');
+  container.innerHTML = '';
+  luecken.forEach(l => {
+    const dot = dotMap[l.schwere] || 'amber';
+    container.innerHTML += `<div class="gap-item"><div class="gap-dot ${dot}"></div><div><div class="gap-title">${l.titel}</div><div class="gap-desc">${l.beschreibung}</div></div></div>`;
+  });
+
+  // Recommendation
+  document.getElementById('rec-name').textContent = d.empfohlene_kasse + ' ' + d.empfohlenes_modell;
+  document.getElementById('rec-modell').textContent = 'Hausarztmodell · Franchise CHF ' + d.franchise.toLocaleString('de-CH');
+  document.getElementById('rec-save-monat').textContent = 'CHF ' + d.ersparnis_monat;
+  document.getElementById('rec-save-jahr').textContent = 'CHF ' + d.ersparnis_jahr.toLocaleString('de-CH');
+  document.getElementById('rec-neue-praemie').textContent = 'CHF ' + d.neue_praemie_total;
+  document.getElementById('th-aktuell').textContent = d.kasse.replace(' AG','');
+  document.getElementById('cmp-alt-praemie').textContent = 'CHF ' + d.praemie + '/Mt.';
+  document.getElementById('cmp-neu-praemie').textContent = 'CHF ' + d.empfohlene_praemie + '/Mt.';
+  document.getElementById('cmp-alt-modell').textContent = d.modell;
+  document.getElementById('cmp-neu-modell').textContent = d.empfohlenes_modell;
+  document.getElementById('cmp-asu').textContent = '✓ CHF ' + d.asu_betrag + '/Mt.';
+  document.getElementById('cmp-alt-total').textContent = 'CHF ' + d.praemie;
+  document.getElementById('cmp-neu-total').textContent = 'CHF ' + d.neue_praemie_total;
+  document.getElementById('done-kasse').textContent = d.empfohlene_kasse + ' ' + d.empfohlenes_modell;
+  document.getElementById('done-ersparnis').textContent = 'CHF ' + d.ersparnis_jahr.toLocaleString('de-CH');
+  document.getElementById('k-kasse').value = d.kasse;
+
+  // Pre-fill antrag
+  document.getElementById('f-vorname').value = d.vorname;
+  document.getElementById('f-nachname').value = d.nachname;
+  document.getElementById('f-adresse').value = d.adresse;
+}
+
+function unlockTabs() {
+  [2,3,4,5].forEach(n => {
+    document.getElementById('tab-'+n).classList.remove('locked');
+  });
+}
+
+// ── TAB NAVIGATION ──
+function goTab(n, force) {
+  if (!force && n > 1 && !analyseDone && n !== 1) return;
+  currentTab = n;
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', i+1 === n);
+  });
+  document.querySelectorAll('.panel').forEach((p,i) => {
+    p.classList.toggle('active', i+1 === n);
+  });
+  document.getElementById('done-screen').style.display = 'none';
+}
+
+// ── ANTRAG ──
+function generateAntrag() {
+  const v = document.getElementById('f-vorname').value || 'Marco';
+  const n = document.getElementById('f-nachname').value || 'Berger';
+  const g = document.getElementById('f-geburt').value || '15.06.1985';
+  const a = document.getElementById('f-adresse').value || 'Bergstrasse 18, 8032 Zürich';
+  const ahv = document.getElementById('f-ahv').value || '756.1234.5678.90';
+  const fr = document.getElementById('f-franchise').value;
+  const rec = policeData ? policeData.empfohlene_kasse + ' ' + policeData.empfohlenes_modell : 'Sanitas Compact';
+  const praemie = policeData ? policeData.empfohlene_praemie : 274;
+  const heute = new Date().toLocaleDateString('de-CH');
+
+  document.getElementById('antrag-doc').innerHTML = `<strong>VERSICHERUNGSANTRAG</strong>
+<strong>${rec}</strong>
+
+─────────────────────────────────────
+Datum: ${heute}
+
+<strong>Persönliche Angaben</strong>
+Name: ${v} ${n}
+Geburtsdatum: ${g}
+AHV-Nummer: ${ahv}
+Adresse: ${a}
+
+<strong>Versicherungsangaben</strong>
+Versicherungsform: Grundversicherung OKP
+Modell: Compact (Hausarztmodell)
+Franchise: ${fr}
+Unfalldeckung: Ohne Unfall (via Arbeitgeber)
+Monatsprämie: CHF ${praemie}
+
+<strong>Zusatzleistungen</strong>
+✓ PAY Ratenversicherung (CHF ${policeData ? policeData.asu_betrag : 18}/Mt.)
+✓ Spital Halbprivat
+✓ Alternativmedizin
+✓ Psychotherapie ambulant
+✓ Ausland-Notfallschutz
+
+─────────────────────────────────────
+<strong>Erklärung</strong>
+Ich beantrage hiermit den Abschluss der oben genannten Versicherung per 1. Januar des Folgejahres. Ich bestätige, dass alle Angaben korrekt und vollständig sind.
+
+Unterschrift: _______________________
+Datum: ${heute}
+
+─────────────────────────────────────
+<em>Hinweis: Dieser Antrag wurde durch den KI-Versicherungsberater (Masterarbeit HWZ) generiert und dient ausschliesslich zu Demonstrationszwecken.</em>`;
+
+  document.getElementById('antrag-preview').style.display = 'block';
+  antragDone = true;
+}
+
+// ── KÜNDIGUNG ──
+function generateKuendigung() {
+  const v = document.getElementById('f-vorname').value || 'Marco';
+  const n = document.getElementById('f-nachname').value || 'Berger';
+  const a = document.getElementById('f-adresse').value || 'Bergstrasse 18, 8032 Zürich';
+  const kasse = document.getElementById('k-kasse').value;
+  const polnr = document.getElementById('k-polnr').value || '987654321';
+  const datum = document.getElementById('k-datum').value;
+  const kdatum = datum ? new Date(datum).toLocaleDateString('de-CH') : '30. November ' + new Date().getFullYear();
+  const heute = new Date().toLocaleDateString('de-CH');
+
+  document.getElementById('kuendigung-doc').innerHTML = `<strong>${v} ${n}</strong>
+${a}
+
+${kasse}
+Versicherungsabteilung
+[Adresse der Kasse]
+
+${heute}
+
+<strong>Kündigung meiner Krankenversicherung</strong>
+Versicherungsnummer: ${polnr}
+
+Sehr geehrte Damen und Herren
+
+Hiermit kündige ich meine Kranken-Grundversicherung bei der ${kasse} fristgerecht auf den ${kdatum}.
+
+Ich bitte Sie, mir die Kündigung schriftlich zu bestätigen und mir alle notwendigen Unterlagen für den Kassenwechsel zuzustellen.
+
+Freundliche Grüsse
+
+${v} ${n}
+
+Unterschrift: _______________________
+
+─────────────────────────────────────
+<em>Hinweis: Dieses Kündigungsschreiben wurde durch den KI-Versicherungsberater (Masterarbeit HWZ) generiert und dient ausschliesslich zu Demonstrationszwecken.</em>`;
+
+  document.getElementById('kuendigung-preview').style.display = 'block';
+}
+
+// ── DONE ──
+function showDone() {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('done-screen').style.display = 'block';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+}
+
+// ── SET DEFAULT DATES ──
+window.addEventListener('load', () => {
+  const today = new Date().toISOString().split('T')[0];
+  const kDatum = document.getElementById('k-datum');
+  if (kDatum) kDatum.value = new Date().getFullYear() + '-11-30';
+  const fGeburt = document.getElementById('f-geburt');
+  if (fGeburt) fGeburt.value = '1985-06-15';
+});
+</script>
+</body>
+</html>
